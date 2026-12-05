@@ -114,41 +114,11 @@ class Sites {
   static const String lookLiveSite = 'looklive';
   static const String seventeenLiveSite = '17live';
 
+  /// Only Huya is registered. Every adapter constructor below is intentionally
+  /// kept so historical favourites, shared links and saved settings that still
+  /// reference another platform id keep resolving instead of throwing.
   static const Set<String> supportedSiteIds = {
-    weiboSite,
-    niconicoSite,
-    bilibiliSite,
-    douyuSite,
     huyaSite,
-    douyinSite,
-    kuaishouSite,
-    ccSite,
-    twitchSite,
-    soopSite,
-    yySite,
-    acfunSite,
-    picartoSite,
-    twitcastingSite,
-    missevanSite,
-    inkeSite,
-    kilakilaSite,
-    xiaohongshuSite,
-    showroomSite,
-    chzzkSite,
-    liveMeSite,
-    tiktokSite,
-    youtubeSite,
-    bigoSite,
-    pandaLiveSite,
-    fc2LiveSite,
-    steamBroadcastSite,
-    jdLiveSite,
-    kugouLiveSite,
-    baiduLiveSite,
-    sixRoomSite,
-    lookLiveSite,
-    seventeenLiveSite,
-    iptvSite,
   };
 
   /// Root directory for all platform artwork.
@@ -255,7 +225,8 @@ class Sites {
     final normalizedId = id.trim().toLowerCase();
     // Retired platforms keep a neutral badge so saved follows still render.
     if (retiredSiteIds.contains(normalizedId)) return '$_assetRoot/logo.png';
-    if (!supportedSiteIds.contains(normalizedId)) throw StateError('Unsupported live site: $normalizedId');
+    // Never throw for an unregistered id: saved history and imported backups can
+    // still carry other platforms after this build only registers Huya.
     return _logos[normalizedId] ?? '$_assetRoot/logo.png';
   }
 
@@ -421,44 +392,11 @@ class Sites {
   /// The list is cached because platform adapters can contain session,
   /// authentication or request-related state. Recreating them every time
   /// `supportSites` is accessed would unnecessarily discard that state.
+  ///
+  /// Only Huya is instantiated here, so `hotAreasList` defaults to a single
+  /// entry and `availableSites()` can never surface another platform.
   static final List<Site> _supportedSites = List<Site>.unmodifiable([
-    for (final id in [
-      bilibiliSite,
-      douyuSite,
-      huyaSite,
-      douyinSite,
-      kuaishouSite,
-      ccSite,
-      twitchSite,
-      soopSite,
-      yySite,
-      acfunSite,
-      picartoSite,
-      twitcastingSite,
-      missevanSite,
-      inkeSite,
-      kilakilaSite,
-      xiaohongshuSite,
-      niconicoSite,
-      weiboSite,
-      showroomSite,
-      chzzkSite,
-      liveMeSite,
-      tiktokSite,
-      youtubeSite,
-      bigoSite,
-      pandaLiveSite,
-      fc2LiveSite,
-      steamBroadcastSite,
-      jdLiveSite,
-      kugouLiveSite,
-      baiduLiveSite,
-      sixRoomSite,
-      lookLiveSite,
-      seventeenLiveSite,
-      iptvSite,
-    ])
-      _createSite(id),
+    for (final id in [huyaSite]) _createSite(id),
   ]);
 
   static List<Site> get supportSites => _supportedSites;
