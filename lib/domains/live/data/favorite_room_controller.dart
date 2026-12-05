@@ -22,7 +22,7 @@ class FavoriteRoomController extends GetxController {
 
   final RxInt siteCatalogMigration = hiveInt('siteCatalogMigration', 0);
 
-  final RxString preferPlatform = hiveString('preferPlatform', Sites.bilibiliSite);
+  final RxString preferPlatform = hiveString('preferPlatform', Sites.huyaSite);
 
   final Rx<List<LiveRoom>> favoriteRooms = hiveObject(
     'favoriteRooms',
@@ -139,7 +139,7 @@ class FavoriteRoomController extends GetxController {
 
     final preferred = preferPlatform.v.trim().toLowerCase();
 
-    preferPlatform.v = supported.contains(preferred) ? preferred : Sites.bilibiliSite;
+    preferPlatform.v = supported.contains(preferred) ? preferred : Sites.huyaSite;
   }
 
   void _normalizePreferredPlatform() {
@@ -526,7 +526,7 @@ class FavoriteRoomController extends GetxController {
         List<String>.from(json['blockedDanmakuUsers'] ?? const <String>[]),
       ),
       'hotAreasList': List<String>.from(json['hotAreasList'] ?? Sites.supportSites.map((e) => e.id).toList()),
-      'preferPlatform': json['preferPlatform']?.toString().trim().toLowerCase() ?? Sites.bilibiliSite,
+      'preferPlatform': json['preferPlatform']?.toString().trim().toLowerCase() ?? Sites.huyaSite,
       'favoriteRooms': BackupMigrationUtil.parseObjectList(json['favoriteRooms'], LiveRoom.fromJson, strict: true),
       'favoriteAreas': BackupMigrationUtil.parseObjectList(json['favoriteAreas'], LiveArea.fromJson, strict: true),
     };
@@ -587,7 +587,7 @@ class FavoriteRoomController extends GetxController {
         List<String>.from(favorite['blockedDanmakuUsers'] ?? const <String>[]),
       ),
       'hotAreasList': List<String>.from(favorite['hotAreasList'] ?? Sites.supportSites.map((e) => e.id).toList()),
-      'preferPlatform': favorite['preferPlatform'] ?? Sites.bilibiliSite,
+      'preferPlatform': favorite['preferPlatform'] ?? Sites.huyaSite,
       'favoriteRooms': BackupMigrationUtil.parseObjectList(
         favorite['favoriteRooms'],
         LiveRoom.fromJson,
