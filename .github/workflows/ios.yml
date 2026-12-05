@@ -1,0 +1,77 @@
+name: Build Huya iOS IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: huya-ios-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ios:
+    name: Build unsigned iOS IPA
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Select Xcode 26 toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcode_path=$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' -print | sort -V | tail -n 1)
+          if [ -n "$xcode_path" ]; then
+            sudo xcode-select --switch "$xcode_path/Contents/Developer"
+          fi
+          xcodebuild -version
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve packages
+        run: flutter pub get
+
+      - name: Generate production AppConfig
+        run: |
+          dart run enven \
+            --env-files .env,.env.prod \
+            --class-name AppConfig
+
+      - name: Build iOS device application
+        run: |
+          flutter build ios \
+            --release \
+            --no-codesign \
+            --dart-define=PURELIVE_BUILD_SOURCE=github-manual
+
+      - name: Package unsigned IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP=$(find build/ios/iphoneos -maxdepth 1 -type d -name 'Runner.app' -print -quit)
+          if [ -z "$APP" ]; then
+            echo "Runner.app not found under build/ios/iphoneos"
+            exit 1
+          fi
+          VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | tr -d '\r')
+          NAME="HuyaLive-${VERSION}-ios-arm64-unsigned.ipa"
+          rm -rf "$RUNNER_TEMP/ipa"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/Runner.app"
+          cd "$RUNNER_TEMP/ipa"
+          zip -r -q "$GITHUB_WORKSPACE/$NAME" Payload
+          echo "IPA_NAME=$NAME" >> "$GITHUB_ENV"
+          ls -lh "$GITHUB_WORKSPACE/$NAME"
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: huya-live-ios-unsigned
+          path: ${{ env.IPA_NAME }}
+          if-no-files-found: error
+          retention-days: 14
